@@ -24,6 +24,11 @@ export const config = {
   // writes (soft deletes, role changes) are blocked and seed accounts are
   // restored on boot. Off by default — local dev keeps full admin powers.
   demoMode: process.env.DEMO_MODE === "true",
+  // Private owner admin (admin@soletrack.com) seed password, env-only so no
+  // real credential is ever committed. Empty = do not seed the private admin
+  // (the public demo-admin account is seeded regardless). Existing DBs are
+  // insert-only: changing this does not rotate an already-seeded account.
+  adminSeedPassword: process.env.ADMIN_SEED_PASSWORD || "",
 };
 
 /**
