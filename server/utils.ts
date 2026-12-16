@@ -1,5 +1,5 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
-import { MAX_LIST_LIMIT } from "./config";
+import { MAX_LIST_LIMIT, config } from "./config";
 
 /** Generic DB row (unknown values; narrow at use sites). */
 export type Row = Record<string, unknown>;
@@ -13,6 +13,17 @@ export function asyncHandler(
     Promise.resolve(fn(req, res, next)).catch(next);
   };
 }
+
+/** Blocks destructive writes when DEMO_MODE=true. Demo credentials are public,
+ *  and several routes here are soft-deletes with no restore path — one visitor
+ *  could otherwise permanently break the seeded demo. Reads stay untouched. */
+export const demoGuard: RequestHandler = (_req, res, next) => {
+  if (config.demoMode) {
+    res.status(403).json({ status: "error", message: "Disabled in demo mode" });
+    return;
+  }
+  next();
+};
 
 /** Central error middleware — always JSON, never leaks secrets. */
 export function errorMiddleware(

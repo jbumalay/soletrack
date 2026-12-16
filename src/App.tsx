@@ -10,18 +10,23 @@ import { Stores } from "./pages/Stores";
 import { StoreDetail } from "./pages/StoreDetail";
 import { Cart } from "./pages/Cart";
 import { Checkout } from "./pages/Checkout";
+import { Wishlist } from "./pages/Wishlist";
 import { About } from "./pages/About";
 import { Contact } from "./pages/Contact";
 import { Login } from "./pages/Login";
 import { Register } from "./pages/Register";
 import { CustomerDashboard } from "./pages/Dashboards";
 import { OrderTracking } from "./pages/OrderTracking";
+import { Account } from "./pages/Account";
+import { Invoice } from "./pages/Invoice";
 import { NotFound } from "./pages/NotFound";
 import { Toaster } from "sonner";
 
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
+const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
+const AdminPromos = lazy(() => import("./pages/admin/AdminPromos"));
 const AdminReports = lazy(() => import("./pages/admin/AdminReports"));
 const AdminCategories = lazy(() => import("./pages/admin/AdminCategories"));
 const SellerLayout = lazy(() => import("./pages/seller/SellerLayout"));
@@ -50,6 +55,7 @@ export default function App() {
               <Route path="store/:id" element={<StoreDetail />} />
               <Route path="about" element={<About />} />
               <Route path="contact" element={<Contact />} />
+              <Route path="wishlist" element={<Wishlist />} />
               <Route path="login" element={<RedirectIfAuthed><Login /></RedirectIfAuthed>} />
               <Route path="register" element={<RedirectIfAuthed><Register /></RedirectIfAuthed>} />
               {/* Customer-protected */}
@@ -61,6 +67,8 @@ export default function App() {
               {/* Any authed user (backend enforces order ownership: buyer, selling seller, or admin) */}
               <Route element={<ProtectedRoute />}>
                 <Route path="orders" element={<CustomerDashboard />} />
+                <Route path="account" element={<Account />} />
+                <Route path="invoice/:id" element={<Invoice />} />
                 <Route path="order-tracking/:id" element={<OrderTracking />} />
               </Route>
               <Route path="*" element={<NotFound />} />
@@ -71,6 +79,8 @@ export default function App() {
               <Route path="/admin" element={<AdminLayout />}>
                 <Route index element={<AdminDashboard />} />
                 <Route path="users" element={<AdminUsers />} />
+                <Route path="orders" element={<AdminOrders />} />
+                <Route path="promos" element={<AdminPromos />} />
                 <Route path="reports" element={<AdminReports />} />
                 <Route path="categories" element={<AdminCategories />} />
               </Route>

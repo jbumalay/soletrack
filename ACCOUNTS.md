@@ -3,10 +3,16 @@
 > ⚠️ **DEV-ONLY — DO NOT USE IN PRODUCTION.** All passwords below are weak,
 > publicly documented seed credentials (`admin123` / `seller123` / `customer123`).
 > Change or remove them before any shared, staged, or public deployment.
+>
+> **Public portfolio demo:** set `DEMO_MODE=true` in the deployment env. That
+> blocks destructive routes (403) and restores seed accounts on boot, so the
+> demo survives visitors. The public login page advertises **`demo-admin`**, not
+> the owner's `admin` account — keep `admin@soletrack.com` to yourself.
 
 | Role | Username | Email | Password |
 |------|----------|-------|----------|
-| **Admin** | `admin` | admin@soletrack.com | `admin123` |
+| **Admin (private)** | `admin` | admin@soletrack.com | `admin123` |
+| **Admin (public demo)** | `demo-admin` | demo-admin@soletrack.com | `demo123` |
 | **Seller** | `bicolartisan` | bicolartisan@soletrack.com | `seller123` |
 | **Seller** | `abacaheritage` | abacaheritage@soletrack.com | `seller123` |
 | **Seller** | `mayonfootwear` | mayonfootwear@soletrack.com | `seller123` |

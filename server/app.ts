@@ -1,7 +1,6 @@
 import express, { type Express } from "express";
 import path from "path";
-import { createServer as createViteServer } from "vite";
-import { config } from "./config";
+import { config, REPO_ROOT } from "./config";
 import { errorMiddleware } from "./utils";
 import { registerPublicRoutes } from "./routes/public";
 import { registerAuthRoutes } from "./routes/auth";
@@ -22,7 +21,8 @@ import { registerAdminRoutes } from "./routes/admin";
  */
 export async function createApp(): Promise<Express> {
   const app = express();
-  app.use(express.json({ limit: "500kb" }));
+  // 4mb headroom: product image uploads arrive as base64 JSON (2MB file -> ~2.7MB body).
+  app.use(express.json({ limit: "4mb" }));
 
   // Malformed JSON / oversized body -> uniform 400 envelope (never HTML).
   // Must be registered before routes so body-parse failures are JSON.
@@ -43,14 +43,25 @@ export async function createApp(): Promise<Express> {
   registerSellerRoutes(app);
   registerAdminRoutes(app);
 
+  // Unmatched /api/* must be a JSON 404, never the SPA fallback (HTML 200).
+  // Registered after all API routes and before any frontend serving.
+  app.use("/api", (_req, res) => {
+    res.status(404).json({ status: "error", message: "Not found" });
+  });
+
   if (config.nodeEnv !== "production") {
+    // Lazy import: vite is a devDependency, so a static import would make the
+    // production bundle require it at boot even when it is not installed.
+    const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), "dist");
+    const distPath = path.join(REPO_ROOT, "dist");
+    // Runtime-uploaded product images live in public/uploads (not copied into dist/).
+    app.use("/uploads", express.static(path.join(REPO_ROOT, "public", "uploads")));
     app.get("/manifest.webmanifest", (_req, res) => {
       res.type("application/manifest+json");
       res.sendFile(path.join(distPath, "manifest.webmanifest"));

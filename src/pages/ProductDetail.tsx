@@ -5,18 +5,11 @@ import { apiService } from "@/services/api";
 import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "@/context/AuthContext";
 import { LOW_STOCK_THRESHOLD } from "@/constants";
+import { readWishlist, toggleWishlistId } from "@/utils/wishlist";
+import { addGuestCartLine } from "@/utils/guestCart";
+import { getReviewReply } from "@/utils/reviewReplies";
 import type { ProductInventory } from "@/types";
 import { toast } from "sonner";
-
-function readWishlist(): number[] {
-  try {
-    const raw = localStorage.getItem("soletrack_wishlist") || "[]";
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.map(Number).filter((n) => Number.isFinite(n)) : [];
-  } catch {
-    return [];
-  }
-}
 
 function formatReviewDate(value: unknown): string {
   if (!value) return "Unknown date";
@@ -27,7 +20,7 @@ function formatReviewDate(value: unknown): string {
 export function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { refreshCart, user, isAdmin, isSeller } = useAuth();
+  const { refreshCart, refreshCartCount, user, isAdmin, isSeller } = useAuth();
   const isShopRole = isAdmin || isSeller;
   const [product, setProduct] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -48,20 +41,12 @@ export function ProductDetail() {
 
   const toggleWishlist = useCallback(() => {
     if (!id || !Number.isFinite(Number(id))) return;
-    const wishlist = readWishlist();
     const pid = Number(id);
     try {
-      if (wishlist.includes(pid)) {
-        const updated = wishlist.filter((x) => x !== pid);
-        localStorage.setItem("soletrack_wishlist", JSON.stringify(updated));
-        setIsWishlisted(false);
-        toast.success("Removed from wishlist");
-      } else {
-        wishlist.push(pid);
-        localStorage.setItem("soletrack_wishlist", JSON.stringify(wishlist));
-        setIsWishlisted(true);
-        toast.success("Added to wishlist");
-      }
+      const wasWishlisted = readWishlist().includes(pid);
+      toggleWishlistId(pid);
+      setIsWishlisted(!wasWishlisted);
+      toast.success(wasWishlisted ? "Removed from wishlist" : "Added to wishlist");
     } catch {
       toast.error("Could not update wishlist");
     }
@@ -122,6 +107,23 @@ export function ProductDetail() {
     const productId = product?.product_id ?? product?.id;
     if (productId === undefined || productId === null || !Number.isFinite(Number(productId))) {
       toast.error("This product cannot be added to cart right now.");
+      return;
+    }
+
+    // Logged-out shoppers build a local cart that merges on login.
+    if (!user) {
+      addGuestCartLine({
+        product_id: Number(productId),
+        quantity,
+        size_id: selectedSize,
+        name: product?.product_name,
+        price: Number(product?.base_price ?? product?.price) || undefined,
+        image_url: product?.image_url || product?.image || undefined,
+        stock_quantity: Number.isFinite(availableStock) ? availableStock : undefined,
+      });
+      refreshCartCount();
+      toast.success("Saved to cart — log in to check out");
+      navigate("/cart");
       return;
     }
 
@@ -503,6 +505,14 @@ export function ProductDetail() {
                                       </div>
                                    </div>
                                    <p className="text-sm text-gray-600 font-medium leading-relaxed italic">"{review.comment}"</p>
+                                   {getReviewReply(review.review_id) && (
+                                     <div className="mt-4 ml-14 p-5 rounded-2xl bg-primary/5 border border-primary/10">
+                                       <p className="text-[9px] font-black uppercase tracking-widest text-primary mb-2 flex items-center gap-2">
+                                         <Send className="w-3 h-3" /> {getReviewReply(review.review_id)?.seller_name || "Seller"} replied
+                                       </p>
+                                       <p className="text-sm text-gray-600 font-medium leading-relaxed italic">{getReviewReply(review.review_id)?.reply}</p>
+                                     </div>
+                                   )}
                                 </div>
                               ))
                            ) : (

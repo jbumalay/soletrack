@@ -4,6 +4,13 @@ Base: same-origin `/api`. Envelope: `{ status: "success"|"error", data?|message?
 Auth: `Authorization: Bearer <token>` (DB-backed `sessions` row, 24h TTL) unless noted.
 All paths verified against `server/` route registrations (`server/routes/*.ts`, mounted in `server/app.ts`).
 
+**`DEMO_MODE=true`** (env, default off — see `.env.example`): guards the eight
+routes marked "403 in `DEMO_MODE`" below (incl. `DELETE /api/seller/products`)
+via `demoGuard` in `server/utils.ts`, returning `403 {status:"error", message:"Disabled in demo mode"}`.
+On boot, seed accounts that were soft-deleted, demoted, or suspended are
+restored (`server/seed.ts`). Read routes, order flows, and promo/category/size
+creation stay live. Public demo creds live in `ACCOUNTS.md` (use `demo-admin`).
+
 ## Public (no auth)
 
 | Method | Path | Query / body | Notes |
@@ -22,6 +29,8 @@ All paths verified against `server/` route registrations (`server/routes/*.ts`, 
 | POST | `/api/auth/login` | `{email, password}` | bcrypt verify → `{...userInfo (no hash), token}`; 401 on failure |
 | POST | `/api/auth/register` | `{email, password (≥8), role?, first_name?, last_name?, brand_name?}` | `role` allowlisted (`customer`/`seller`; `admin` → 400); seller → `pending_approval`; auto-login token; missing/short password → 400 |
 | GET | `/api/auth/me` | — (Bearer) | `{...userInfo}` or 401 |
+| PUT | `/api/auth/me` | `{first_name?, last_name?, brand_name?}` | self-service profile edit; `undefined` = unchanged, `null`/`""` = clear, over-length → 400; returns updated user (no hash) |
+| PUT | `/api/auth/password` | `{current_password, new_password (≥8)}` | bcrypt compare + rehash; wrong current → 400; current session stays valid |
 | POST | `/api/auth/logout` | — (Bearer, optional) | deletes session row; always 200 |
 
 ## Cart & checkout (auth)
@@ -54,7 +63,8 @@ All paths verified against `server/` route registrations (`server/routes/*.ts`, 
 | GET | `/api/seller/products` | own products + `inventory[]` per size |
 | POST | `/api/seller/products` | `{product_name, description, base_price, category_id, image_url, inventory[]?}` |
 | PUT | `/api/seller/products` | `{product_id, …same}`; ownership check; transactional; rejects negative stock |
-| DELETE | `/api/seller/products?id=` | soft delete |
+| DELETE | `/api/seller/products?id=` | soft delete; 403 in `DEMO_MODE` |
+| POST | `/api/seller/uploads` | `{filename?, content_type, data (base64)}` | image-only (`jpeg`/`png`/`webp`/`gif`/`avif`), ≤2MB after decode, magic-byte sniffed; writes `public/uploads/product-<uuid>.<ext>` (served at `/uploads/...`) → `{url, filename}`; 400 on bad type/size/payload |
 | GET | `/api/seller/reports/sales?days=` (default 7) | `{metrics{total_revenue,total_orders,aov,total_customers,products_sold,pending_orders_count}, trend[], categoryBreakdown[], topSelling[10]}` |
 | GET | `/api/seller/reviews?product_id=` (required) | ownership-checked review list |
 | GET | `/api/seller/orders` | distinct orders with own products (+ own items each) |
@@ -71,20 +81,20 @@ All paths verified against `server/` route registrations (`server/routes/*.ts`, 
 | GET | `/api/analytics/stats` | `{total_sales, total_orders, total_customers, total_products}` (legacy flat) |
 | GET | `/api/admin/dashboard` | user/order/product stats + `recent_orders[5]` |
 | GET | `/api/admin/users?search=&role=&status=` | filtered user list (no hashes) |
-| POST | `/api/admin/users` | `{email, password ≥8, role, first_name, last_name, brand_name?, status?}` |
-| PUT | `/api/admin/users/:id` | `{role, status, first_name, last_name, brand_name}` |
-| DELETE | `/api/admin/users/:id` | soft delete; 400 on self-delete |
+| POST | `/api/admin/users` | `{email, password ≥8, role, first_name, last_name, brand_name?, status?}`; 403 in `DEMO_MODE` |
+| PUT | `/api/admin/users/:id` | `{role, status, first_name, last_name, brand_name}`; 403 in `DEMO_MODE` |
+| DELETE | `/api/admin/users/:id` | soft delete; 400 on self-delete; 403 in `DEMO_MODE` |
 | GET | `/api/admin/reports` | `{metrics (excl. cancelled), trend[30d], sellerBreakdown[10]}` |
 | GET/POST | `/api/admin/categories` | list / `{category_name, description?}` |
-| PUT/DELETE | `/api/admin/categories/:id` | update / delete (400 if products use it) |
+| PUT/DELETE | `/api/admin/categories/:id` | update / delete (400 if products use it; DELETE 403 in `DEMO_MODE`) |
 | GET/POST | `/api/admin/sizes` | list (numeric sort) / `{size_value}` |
-| DELETE | `/api/admin/sizes/:id` | delete (400 if inventory uses it; no update route) |
+| DELETE | `/api/admin/sizes/:id` | delete (400 if inventory uses it; no update route; 403 in `DEMO_MODE`) |
 | PUT | `/api/admin/orders/payment` | `{order_id, payment_status ∈ paid/refunded}`; admin-only, any order; idempotent re-mark; appends `order_status_history` |
 | GET | `/api/admin/orders?search=&status=&page=&limit=` | paginated `{items[],page,total_pages,total_items}` (defaults `page=1,limit=12`, max 100); `search` matches order id/email/name, `status` exact; admin-only, seller/customer → 403 |
 | GET | `/api/admin/orders/:id` | order-details shape (`items[]` + `history[]`, incl. `discount_amount`/`promo_code`) + customer `email`; admin-only |
 | GET/POST | `/api/admin/promo-codes` | list / `{code (3–50 A-Z0-9_-, stored uppercase), discount_type ∈ percent\|fixed, discount_value (>0; percent ≤100), min_subtotal? (≥0, default 0), expires_at? (NULL = never), usage_limit? (NULL = unlimited), is_active?}`; duplicate → 409 |
-| PUT/DELETE | `/api/admin/promo-codes/:id` | update (same validation; `expires_at: null`/`usage_limit: null` clears; `used_count` server-managed) / hard delete (past orders keep `discount_amount`) |
+| PUT/DELETE | `/api/admin/promo-codes/:id` | update (same validation; `expires_at: null`/`usage_limit: null` clears; `used_count` server-managed) / hard delete (past orders keep `discount_amount`); PUT/DELETE 403 in `DEMO_MODE` |
 
-Count: 56 `/api/*` route registrations (6 public + 4 auth + 5 cart + 7 orders + 13 seller + 21 admin).
+Count: 59 `/api/*` route registrations (6 public + 6 auth + 5 cart + 7 orders + 14 seller + 21 admin). Unmatched `/api/*` paths return a JSON 404 (`{status:"error", message:"Not found"}`), never the SPA fallback.
 Paginated: `GET /api/products` (paged only when `search`/`sort`/`page` sent; `limit`-alone stays a bare array), `GET /api/stores` (paged when `search`/`page`/`limit` sent),
 `GET /api/admin/orders`; all other list endpoints return full sets.

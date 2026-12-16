@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { getPool } from "./db";
-import { SHIPPING_FEE, SHIPPING_THRESHOLD } from "./config";
+import { config, SHIPPING_FEE, SHIPPING_THRESHOLD } from "./config";
 
 /** Seed demo users, catalog, inventory, reviews, and orders. Idempotent-ish:
  *  users are inserted only when their email is absent; catalog/orders seed only
@@ -28,10 +28,25 @@ export async function seedData(): Promise<void> {
         "INSERT INTO users (username, email, password_hash, role, status, brand_name, first_name, last_name) VALUES (?, ?, ?, ?, 'active', ?, ?, ?)",
         [username, email, hash, role, brand ?? null, firstName ?? null, lastName ?? null]
       );
+      return;
+    }
+    // DEMO_MODE: public credentials mean a visitor may have soft-deleted,
+    // demoted, or suspended a seed account. There is no un-delete route, so
+    // restore the seed identity on boot. Passwords are left untouched, and
+    // local dev runs (DEMO_MODE off) keep manual changes.
+    if (config.demoMode) {
+      await pool.execute(
+        `UPDATE users SET deleted_at = NULL, status = 'active', role = ?
+          WHERE email = ? AND (deleted_at IS NOT NULL OR status <> 'active' OR role <> ?)`,
+        [role, email, role]
+      );
     }
   };
 
   await seedUser("admin", "admin@soletrack.com", "admin123", "admin", "SoleTrack Admin", null, null);
+  // Public portfolio demo identity — kept separate from the admin account so
+  // the demo login can be rotated/removed without touching the owner's admin.
+  await seedUser("demo-admin", "demo-admin@soletrack.com", "demo123", "admin", "SoleTrack Demo Admin", null, null);
   await seedUser("bicolartisan", "bicolartisan@soletrack.com", "seller123", "seller", "Bicol Artisan Footwear", "Carlos", "Reyes");
   await seedUser("abacaheritage", "abacaheritage@soletrack.com", "seller123", "seller", "Abaca Heritage Crafts", "Maria", "Santos");
   await seedUser("mayonfootwear", "mayonfootwear@soletrack.com", "seller123", "seller", "Mayon Footwear Co.", "Diego", "Fernandez");
