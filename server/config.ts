@@ -1,4 +1,7 @@
 import "dotenv/config";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 
 function numEnv(name: string, fallback: number): number {
   const raw = process.env[name];
@@ -22,6 +25,32 @@ export const config = {
   // restored on boot. Off by default — local dev keeps full admin powers.
   demoMode: process.env.DEMO_MODE === "true",
 };
+
+/**
+ * Repo root for locating dist/ and public/uploads at runtime. Prefer the cwd
+ * when it looks like the repo (normal launch); otherwise fall back to the
+ * parent of this module's directory — the repo root both under tsx (server/)
+ * and in the bundled dist/server.cjs (dist/). Launching from another cwd
+ * therefore still finds dist/ instead of 404ing the SPA.
+ */
+function moduleDir(): string {
+  // ESM (tsx dev): import.meta.url is reliable; __dirname may be undefined.
+  // CJS bundle (dist/server.cjs): esbuild replaces import.meta, so __dirname
+  // (the dist/ directory) is the fallback.
+  const metaUrl = import.meta.url;
+  if (metaUrl && metaUrl.startsWith("file:")) {
+    return path.dirname(fileURLToPath(metaUrl));
+  }
+  return __dirname;
+}
+
+function resolveRepoRoot(): string {
+  const cwd = process.cwd();
+  if (fs.existsSync(path.join(cwd, "package.json"))) return cwd;
+  return path.resolve(moduleDir(), "..");
+}
+
+export const REPO_ROOT = resolveRepoRoot();
 
 // Business constants (kept in sync with src/constants.ts).
 export const SHIPPING_THRESHOLD = 500;

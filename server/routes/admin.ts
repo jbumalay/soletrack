@@ -160,6 +160,7 @@ export function registerAdminRoutes(app: Express): void {
   app.post(
     "/api/admin/users",
     isAdmin,
+    demoGuard,
     asyncHandler(async (req, res) => {
       const { email, password, role, first_name, last_name, brand_name, status } = req.body ?? {};
       if (typeof email !== "string" || email.length > 255 || !EMAIL_RE.test(email.trim())) {
@@ -859,6 +860,7 @@ export function registerAdminRoutes(app: Express): void {
   app.put(
     "/api/admin/promo-codes/:id",
     isAdmin,
+    demoGuard,
     asyncHandler(async (req, res) => {
       const pid = parseId(req.params.id);
       if (pid === null) {
