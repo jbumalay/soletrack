@@ -9,7 +9,7 @@ routes marked "403 in `DEMO_MODE`" below (incl. `DELETE /api/seller/products`)
 via `demoGuard` in `server/utils.ts`, returning `403 {status:"error", message:"Disabled in demo mode"}`.
 On boot, seed accounts that were soft-deleted, demoted, or suspended are
 restored (`server/seed.ts`). Read routes, order flows, and promo/category/size
-creation stay live. Public demo creds live in `ACCOUNTS.md` (use `demo-admin`).
+creation stay live. Public demo creds are listed in `README.md` (use `demo-admin`); the private owner admin password is env-seeded (`ADMIN_SEED_PASSWORD`) and never committed.
 
 ## Public (no auth)
 

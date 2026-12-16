@@ -24,6 +24,7 @@ Copy-Item .env.example .env
 | `DB_USER` | `root` | usually fine |
 | `DB_PASS` | empty | set if your root has a password |
 | `DB_NAME` | `soletrack_node` | auto-created on boot |
+| `ADMIN_SEED_PASSWORD` | empty (private admin not seeded) | set a strong value in your local `.env` only; never commit it |
 
 ## 2. Install / run / build
 
@@ -35,7 +36,7 @@ npm run build   # vite build + esbuild server → dist/
 npm start       # node dist/server.cjs (set NODE_ENV=production for static-file mode)
 ```
 
-Seed logins: [`ACCOUNTS.md`](../ACCOUNTS.md) (dev-only weak passwords).
+Seed logins: public demo accounts are in `README.md` (weak passwords by design). The private owner admin (`admin@soletrack.com`) is seeded only when `ADMIN_SEED_PASSWORD` is set in your local `.env`; keep your real value in a local, gitignored `ACCOUNTS.md` if you keep one. Seeding is insert-only — changing the env value does not rotate an already-seeded account (change it via Account → password while logged in).
 
 ## 3. PWA assets (optional)
 

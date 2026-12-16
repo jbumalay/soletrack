@@ -51,5 +51,8 @@ public/uploads/*
 # Local-only dev planning docs (never commit)
 dev-docs/
 
+# Local-only seed account notes incl. the private admin password (never commit)
+ACCOUNTS.md
+
 # Local-only agent context (never commit)
 AGENTS.md
