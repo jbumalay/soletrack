@@ -50,7 +50,7 @@ This project was built to showcase:
 
 ## Demo accounts
 
-All demo accounts, passwords, and role notes are listed in [`ACCOUNTS.md`](./ACCOUNTS.md). In short:
+The public demo accounts are listed below. (The private owner admin account is seeded only from a local `ADMIN_SEED_PASSWORD` env value — it is never committed.)
 
 | Role | Email | Password | Where to go |
 |---|---|---|---|
@@ -105,7 +105,6 @@ Open `http://localhost:3000`. The first launch creates the database tables and s
 
 ```text
 .
-├── ACCOUNTS.md            # demo account table and public-demo notes
 ├── LICENSE.md             # MIT license
 ├── README.md
 ├── .env.example           # environment template (no secrets)

@@ -5,8 +5,11 @@ import { config, SHIPPING_FEE, SHIPPING_THRESHOLD } from "./config";
 /** Seed demo users, catalog, inventory, reviews, and orders. Idempotent-ish:
  *  users are inserted only when their email is absent; catalog/orders seed only
  *  when the categories table is empty (verbatim behavior from the monolith).
- *  NOTE: seed passwords (admin123/seller123/customer123) are weak by design
- *  for a local academic demo — never use these in a real deployment. */
+ *  NOTE: the public demo seed passwords (demo123/seller123/customer123) are
+ *  weak by design for a public demo. The private owner admin is seeded only
+ *  when ADMIN_SEED_PASSWORD is set in the environment (config.ts) — its
+ *  password is never committed. Seeding is insert-only, so changing the env
+ *  value does not rotate an already-seeded account's password. */
 export async function seedData(): Promise<void> {
   const pool = getPool();
 
@@ -23,6 +26,9 @@ export async function seedData(): Promise<void> {
       email,
     ])) as unknown as [Array<Record<string, unknown>>, unknown];
     if (rows.length === 0) {
+      // Empty password = env-seeded account deliberately not seeded (private
+      // admin with ADMIN_SEED_PASSWORD unset). Demo accounts always pass one.
+      if (!pass) return;
       const hash = await bcrypt.hash(pass, 10);
       await pool.execute(
         "INSERT INTO users (username, email, password_hash, role, status, brand_name, first_name, last_name) VALUES (?, ?, ?, ?, 'active', ?, ?, ?)",
@@ -43,7 +49,7 @@ export async function seedData(): Promise<void> {
     }
   };
 
-  await seedUser("admin", "admin@soletrack.com", "admin123", "admin", "SoleTrack Admin", null, null);
+  await seedUser("admin", "admin@soletrack.com", config.adminSeedPassword, "admin", "SoleTrack Admin", null, null);
   // Public portfolio demo identity — kept separate from the admin account so
   // the demo login can be rotated/removed without touching the owner's admin.
   await seedUser("demo-admin", "demo-admin@soletrack.com", "demo123", "admin", "SoleTrack Demo Admin", null, null);
