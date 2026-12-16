@@ -29,6 +29,8 @@ creation stay live. Public demo creds live in `ACCOUNTS.md` (use `demo-admin`).
 | POST | `/api/auth/login` | `{email, password}` | bcrypt verify → `{...userInfo (no hash), token}`; 401 on failure |
 | POST | `/api/auth/register` | `{email, password (≥8), role?, first_name?, last_name?, brand_name?}` | `role` allowlisted (`customer`/`seller`; `admin` → 400); seller → `pending_approval`; auto-login token; missing/short password → 400 |
 | GET | `/api/auth/me` | — (Bearer) | `{...userInfo}` or 401 |
+| PUT | `/api/auth/me` | `{first_name?, last_name?, brand_name?}` | self-service profile edit; `undefined` = unchanged, `null`/`""` = clear, over-length → 400; returns updated user (no hash) |
+| PUT | `/api/auth/password` | `{current_password, new_password (≥8)}` | bcrypt compare + rehash; wrong current → 400; current session stays valid |
 | POST | `/api/auth/logout` | — (Bearer, optional) | deletes session row; always 200 |
 
 ## Cart & checkout (auth)
@@ -62,6 +64,7 @@ creation stay live. Public demo creds live in `ACCOUNTS.md` (use `demo-admin`).
 | POST | `/api/seller/products` | `{product_name, description, base_price, category_id, image_url, inventory[]?}` |
 | PUT | `/api/seller/products` | `{product_id, …same}`; ownership check; transactional; rejects negative stock |
 | DELETE | `/api/seller/products?id=` | soft delete; 403 in `DEMO_MODE` |
+| POST | `/api/seller/uploads` | `{filename?, content_type, data (base64)}` | image-only (`jpeg`/`png`/`webp`/`gif`/`avif`), ≤2MB after decode, magic-byte sniffed; writes `public/uploads/product-<uuid>.<ext>` (served at `/uploads/...`) → `{url, filename}`; 400 on bad type/size/payload |
 | GET | `/api/seller/reports/sales?days=` (default 7) | `{metrics{total_revenue,total_orders,aov,total_customers,products_sold,pending_orders_count}, trend[], categoryBreakdown[], topSelling[10]}` |
 | GET | `/api/seller/reviews?product_id=` (required) | ownership-checked review list |
 | GET | `/api/seller/orders` | distinct orders with own products (+ own items each) |
