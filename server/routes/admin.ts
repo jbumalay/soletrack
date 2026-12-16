@@ -2,7 +2,7 @@ import type { Express } from "express";
 import bcrypt from "bcryptjs";
 import { getPool } from "../db";
 import { isAdmin, type AuthedRequest } from "../auth";
-import { asyncHandler, EMAIL_RE, mapDbError, parseId, parseListLimit, parsePage, type Row } from "../utils";
+import { asyncHandler, EMAIL_RE, mapDbError, parseId, parseListLimit, parsePage, demoGuard, type Row } from "../utils";
 
 const ALLOWED_USER_ROLES = new Set(["customer", "seller", "admin"]);
 const ALLOWED_USER_STATUSES = new Set(["active", "pending_approval", "suspended", "inactive"]);
@@ -211,6 +211,7 @@ export function registerAdminRoutes(app: Express): void {
   app.put(
     "/api/admin/users/:id",
     isAdmin,
+    demoGuard,
     asyncHandler(async (req, res) => {
       const uid = parseId(req.params.id);
       if (uid === null) {
@@ -296,6 +297,7 @@ export function registerAdminRoutes(app: Express): void {
   app.delete(
     "/api/admin/users/:id",
     isAdmin,
+    demoGuard,
     asyncHandler(async (req, res) => {
       const uid = parseId(req.params.id);
       if (uid === null) {
@@ -476,6 +478,7 @@ export function registerAdminRoutes(app: Express): void {
   app.delete(
     "/api/admin/categories/:id",
     isAdmin,
+    demoGuard,
     asyncHandler(async (req, res) => {
       const cid = parseId(req.params.id);
       if (cid === null) {
@@ -555,6 +558,7 @@ export function registerAdminRoutes(app: Express): void {
   app.delete(
     "/api/admin/sizes/:id",
     isAdmin,
+    demoGuard,
     asyncHandler(async (req, res) => {
       const sid = parseId(req.params.id);
       if (sid === null) {
@@ -984,6 +988,7 @@ export function registerAdminRoutes(app: Express): void {
   app.delete(
     "/api/admin/promo-codes/:id",
     isAdmin,
+    demoGuard,
     asyncHandler(async (req, res) => {
       const pid = parseId(req.params.id);
       if (pid === null) {

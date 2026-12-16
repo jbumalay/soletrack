@@ -17,6 +17,10 @@ export const config = {
   dbPass: process.env.DB_PASS ?? "",
   dbName: process.env.DB_NAME || "soletrack_node",
   nodeEnv: process.env.NODE_ENV || "development",
+  // Public portfolio demo: demo credentials are published, so destructive
+  // writes (soft deletes, role changes) are blocked and seed accounts are
+  // restored on boot. Off by default — local dev keeps full admin powers.
+  demoMode: process.env.DEMO_MODE === "true",
 };
 
 // Business constants (kept in sync with src/constants.ts).

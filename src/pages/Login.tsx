@@ -120,7 +120,7 @@ export function Login() {
              <span className="text-[9px] font-black uppercase tracking-widest text-gray-300">Demo Testing Identities</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
-             {[{ label: "admin", email: "admin@soletrack.com" }, { label: "seller", email: "bicolartisan@soletrack.com" }, { label: "customer", email: "juan.delacruz@example.com" }].map((id) => (
+             {[{ label: "admin", email: "demo-admin@soletrack.com" }, { label: "seller", email: "bicolartisan@soletrack.com" }, { label: "customer", email: "juan.delacruz@example.com" }].map((id) => (
                 <div key={id.label} className="p-3 bg-gray-50 rounded-xl text-[8px] font-black uppercase tracking-tighter text-center">
                    <div className="text-gray-400 mb-1">{id.label}</div>
                    <div className="text-primary uppercase overflow-hidden text-ellipsis line-clamp-1">{id.email}</div>

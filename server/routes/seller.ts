@@ -5,7 +5,7 @@ import crypto from "crypto";
 import { getPool } from "../db";
 import { LOW_STOCK_THRESHOLD } from "../config";
 import { isSeller, type AuthedRequest } from "../auth";
-import { asyncHandler, EMAIL_RE, mapDbError, parseDays, parseId, type Row } from "../utils";
+import { asyncHandler, demoGuard, EMAIL_RE, mapDbError, parseDays, parseId, type Row } from "../utils";
 
 const ALLOWED_ORDER_STATUSES = ["pending", "confirmed", "shipped", "delivered", "cancelled"] as const;
 const NEXT_STATUS: Record<string, string[]> = {
@@ -430,6 +430,7 @@ export function registerSellerRoutes(app: Express): void {
   app.delete(
     "/api/seller/products",
     isSeller,
+    demoGuard,
     asyncHandler(async (req, res) => {
       const sellerId = (req as AuthedRequest).user!.user_id;
       const pid = parseId((req.query as Record<string, unknown>).id);
