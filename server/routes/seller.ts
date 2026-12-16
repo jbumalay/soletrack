@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { getPool } from "../db";
-import { LOW_STOCK_THRESHOLD } from "../config";
+import { LOW_STOCK_THRESHOLD, REPO_ROOT } from "../config";
 import { isSeller, type AuthedRequest } from "../auth";
 import { asyncHandler, demoGuard, EMAIL_RE, mapDbError, parseDays, parseId, type Row } from "../utils";
 
@@ -19,7 +19,7 @@ const NEXT_STATUS: Record<string, string[]> = {
 const ALLOWED_PAYMENT_STATUSES = ["paid", "refunded"] as const;
 
 /** Demo-scale image uploads: base64 body -> disk under public/uploads. */
-const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads");
+const UPLOAD_DIR = path.join(REPO_ROOT, "public", "uploads");
 const ALLOWED_IMAGE_TYPES: Record<string, string> = {
   "image/jpeg": ".jpg",
   "image/png": ".png",
